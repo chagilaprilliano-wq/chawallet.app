@@ -1,0 +1,7 @@
+{
+  "appId": "id.chawallet.app",
+  "appName": "ChaWallet",
+  "webDir": "www",
+  "backgroundColor": "#0d0d0d",
+  "android": { "allowMixedContent": false }
+}
