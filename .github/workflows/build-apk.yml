@@ -29,7 +29,23 @@ jobs:
           test -n "$KEYSTORE_BASE64" || { echo "Secret KEYSTORE_BASE64 kosong"; exit 1; }
           test -n "$KEYSTORE_PASSWORD" || { echo "Secret KEYSTORE_PASSWORD kosong"; exit 1; }
           test -n "$KEYSTORE_ALIAS" || { echo "Secret KEYSTORE_ALIAS kosong"; exit 1; }
-          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/chawallet-release.jks"
+          RAW_LEN=$(printf '%s' "$KEYSTORE_BASE64" | LC_ALL=C wc -c | tr -d '[:space:]')
+          CLEAN_B64=$(printf '%s' "$KEYSTORE_BASE64" | LC_ALL=C tr -cd 'A-Za-z0-9+/=')
+          CLEAN_LEN=${#CLEAN_B64}
+          REMOVED=$((RAW_LEN - CLEAN_LEN))
+          MOD=$((CLEAN_LEN % 4))
+          echo "=== Info aman (tidak membocorkan kunci) ==="
+          echo "Panjang mentah di secret : $RAW_LEN byte"
+          echo "Panjang base64 bersih    : $CLEAN_LEN karakter"
+          echo "Dibuang (enter/spasi/dll): $REMOVED byte"
+          echo "Sisa bagi 4 (harus 0)    : $MOD"
+          if [ "$MOD" -ne 0 ]; then
+            echo "GAGAL: Panjang base64 bersih bukan kelipatan 4 (artinya teks kepotong atau ada teks lain ikut kesalin)."
+            exit 1
+          fi
+          printf '%s' "$CLEAN_B64" | base64 -d > "$RUNNER_TEMP/chawallet-release.jks"
+          JKS_SIZE=$(wc -c < "$RUNNER_TEMP/chawallet-release.jks" | tr -d '[:space:]')
+          echo "Ukuran file JKS          : $JKS_SIZE byte"
           keytool -list -storetype PKCS12 \
             -keystore "$RUNNER_TEMP/chawallet-release.jks" \
             -alias "$KEYSTORE_ALIAS" \
